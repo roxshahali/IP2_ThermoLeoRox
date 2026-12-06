@@ -48,7 +48,7 @@ Als model gaan we uit van een deel van het volume van een fietsband die onder ee
 ```
 
 ```{solution} ex-recap-1
-### YOUR CODE HERE ###
+Het gemiddelde volume per molecuul is V/N. De algemene gaswet = p*V = N*k_b*T. p * V/N = k_b * T --> V = k_b * T/p. T = 293K (kamertemperatuur), k_b = constante van Boltzmann en p = 10^6Pa. Vul de waarden in en je komt uit op V = 4.04 * 10^-27m^3. Het volume van een kubus is rib^3, dus derde machts wortel van 4.04*10^-27. Dat antwoord is 1.6 * 10**-9 en dat is 1.6 nm.
 ```
 
 De simulatie die we gaan maken bevat maar twee dimensies. We kunnen het oppervlak per deeltje in deze simulatie daarom kiezen als het zojuist berekende $V_\text{molecuul}^{2/3}$.
@@ -68,7 +68,7 @@ Ook deze heb je hierna nodig.
 ```
 
 ```{solution} ex-recap-2
-### YOUR CODE HERE ###
+Lucht heeft een m van 29u, waarvan u = 1.66 *10^-27. T = 293K, f = 2, k_b = 1.38 * 10^-23J/K. Als je de waarden invult kom je op 400 m/s = 4 * 10^2m/s
 ```
 
 ```{exercise} Radius
@@ -77,12 +77,16 @@ In de python cell hieronder staan enkele waarden gegeven. Het aantal deeltjes $N
 ```
 
 ```{solution} ex-recap-3
-### YOUR CODE HERE ###
+oke
 ```
 
 ```{exercise} DT
 :label: ex-recap-4
 Bekijk de waarde van `DT`. Hoe zorgt deze waaarde ervoor dat het onwaarschijnlijk is dat een botsing gemist wordt? Zet in het groene commentaar bij elke constante in welk eenheid deze wordt weergegeven.
+```
+
+```{solution} ex-recap-4
+Doordat de tijdsstap een tiende is van de straal kan het deeltje ook per tijdsstap een tiende van zijn straal bewegen. Hierdoor wordt voorkomen dat het deeltje in één tijdsstap door de wand of door een ander deelte heengaat. Druk onstaat door botsingen. Door deze kleine tijdsstap kunnen deze botsingen goed door het programma gedetecteerd worden.
 ```
 
 Onze simulatie modelleert dus een klein systeem zonder rekening te houden met de kracht tussen de luchtmoleculen. Je zult zien dat we toch al behoorlijk wat van de processor vragen om deze berekeningen te doen. Om een meer realistische modelsimulatie te maken is daarom een serieuze uitdaging, die veel wiskunde en programmeerervaring vraagt. Op dit ogenblik wordt dit bijvoorbeeld gevraagd bij een van de eerste opdrachten van het vak 'Computational Physics' van de master Applied Physics. 
@@ -183,8 +187,7 @@ Leg uit dat d.m.v. onderstaande code de deeltjes allemaal dezelfde snelheid hebb
 ```
 
 ```{solution} ex-recap-5
-Jouw antwoord hier...
-### YOUR CODE HERE ###
+Bij de code voor vy: vy = np.random.choice([-1, 1]) * np.sqrt(V_0**2 - vx**2) vermenigvuldigen we de richting van de snelheid in de y richting met np.sqrt(V_0**2 - vx**2). Dit is de stelling van Pythagoras. Door het vermenigvuldigen hiermee is de vx en de vy exact gelijk aan de V_0. Ze hebben allemaal dus deze snelheid. De functie np.random.unform zorgt voor een uniforme verdeling. De positie is volgens deze verdeling bepaald met de code: pos = np.random.uniform(-BOX_SIZE_0/2 + RADIUS, BOX_SIZE_0/2 - RADIUS, 2). Uniform verdeeld dus.
 ```
 
 ```python tags=["NB2_init"] editable=true slideshow={"slide_type": ""}
@@ -209,8 +212,8 @@ Leg uit hoe er in onderstaande code wordt voorkomen dat de botsing tussen twee d
 ```
 
 ```{solution} ex-recap-6
-Jouw antwoord hier...
-### YOUR CODE HERE ###
+Met  for i in range(num_particles):
+        for j in range(i+1, num_particles): wordt particle i met particle i+1 vergeleken. Zo wordt deeltje 1 met deeltje 2, deelte 2 met deeltje 3 etc.
 ```
 
 ```python editable=true slideshow={"slide_type": ""} tags=["NB2_init"]
@@ -318,11 +321,22 @@ energy_tot = []
 create_particles(particles)
 for i in range(100):
     take_time_step(particles)
-    # voeg de som van de kinetische energie in deze stap toe aan energy_tot 
-    ### YOUR CODE HERE ###
+    # voeg de som van de kinetische energie in deze stap toe aan energy_tot
+    
+    kin_tot = sum(0.5 * p.m * (p.v[0]**2 + p.v[1]**2) for p in particles)
+    energy_tot.append(kin_tot)
 
 # plot de figuur van de kinetische energie als functie van de tijd. 
-### YOUR CODE HERE ###
+plt.figure()
+plt.plot(energy_tot, 'o', c = 'blue', ms=3)
+plt.xlim(0,100)
+plt.ylim(19.75, 20.25)
+plt.xlabel("$t$ (s)")
+plt.ylabel("$E$ (J)")
+plt.grid()
+plt.show()
+
+#de totale energie is dus 20 J en de hele tijd constant
 ```
 
 ```{exercise} 
@@ -331,10 +345,34 @@ Als je heel nauwkeurig naar de waarde voor de totale kinetische energie kijkt, d
 ```
 
 ```{solution} ex-recap-8
-Jouw antwoord hier...
-### YOUR CODE HERE ###
+Op een energieschaal van 2* 10^-14. Voor het berekenen moet Python tussen de rekenstappen afronden, want python kan antwoorden op een bepaald aantal decimalen afronden. Deze kleine fout door afronding stapelt zich op tot cummulatieve fout, waardoor de energie niet de hele tijd constant blijft.
 ```
 
+```python
+# plotten van kinetische energie als functie van tijd
+
+particles = []
+energy_tot = []
+create_particles(particles)
+for i in range(100):
+    take_time_step(particles)
+    # voeg de som van de kinetische energie in deze stap toe aan energy_tot
+    
+    kin_tot = sum(0.5 * p.m * (p.v[0]**2 + p.v[1]**2) for p in particles)
+    energy_tot.append(kin_tot)
+
+# plot de figuur van de kinetische energie als functie van de tijd. 
+plt.figure()
+plt.plot(energy_tot, 'o', c = 'blue', ms=3)
+plt.xlim(0,100)
+plt.ylim(19.99999999999999, 20.00000000000001)
+plt.xlabel("$t$ (s)")
+plt.ylabel("$E$ (J)")
+plt.grid()
+plt.show()
+
+
+```
 
 Voor simulaties waarbij de kans op botsingen heel groot is (richting vloeistof), is er een handige methode om de snelheid van je simulatie op te voeren.
 In onderstaande code wordt daar een voorbeeld van gegeven.
@@ -520,7 +558,7 @@ Voeg voor deze regel goede metadata toe.
 ```
 
 ```{solution} ex-brownian-1
-### YOUR CODE HERE ###
+Er wordt een stilstaand, zwaar deeltje aan het einde toegevoegd met een massa van 20, in het midden van de box met een straal van 5.
 ```
 
 
@@ -543,9 +581,9 @@ plt.ylim(-Box_length_0,Box_length_0)
 
 for particle, particle_object in enumerate(particles):
     plt.plot(particle_object.r[0],particle_object.r[1],color=particle_object.c,marker='.')
-    # plt.arrow(particle_object.r[0],particle_object.r[1], 
-    #           particle_object.v[0],particle_object.v[1], 
-    #           head_width=0.05, head_length=0.1, color='red')
+    plt.arrow(particle_object.r[0],particle_object.r[1], 
+               particle_object.v[0],particle_object.v[1], 
+               head_width=0.05, head_length=0.1, color='red')
 plt.show()
 
 ```
@@ -559,7 +597,7 @@ Hoe wordt er voor gezorgd dat de snelheid van elk deeltje gelijk is?
 ```
 
 ```{solution} ex-brownian-2
-### YOUR CODE HERE ###
+Die code zorgt ervoor dat we de afgelegde weg van elk deeltje kunnen zien d.m.v. een pijl. De pijlen zijn allemaal even groot, wat duidt op en evengrote snelheid. Deze code: vy = np.random.choice([-1, 1])*np.sqrt(v_0**2-vx**2) zorgt ervoor dat de snelheid overal gelijk is d.m.v. de stelling van Pythagoras. De sneleheid is overal gelijk aan de beginsnelheid v_0.
 ```
 
 We gaan nu de functies van de simulatie weer aanroepen:
@@ -607,9 +645,9 @@ In onderstaande code geven we de code voor de simulatie en volgen we de positie 
 track_x = []
 track_y = []
 
-### YOUR CODE HERE ###
-
-### YOUR CODE HERE ###
+#tracken lichtdeeltje
+track_x2 = []
+track_y2 = []
 
 for i in range(400):
     ### YOUR CODE HERE ###
@@ -624,12 +662,18 @@ for i in range(400):
     
     track_x.append(particles[N-1].r[0])
     track_y.append(particles[N-1].r[1])
-    
+
+    track_x2.append(particles[0].r[0])
+    track_y2.append(particles[0].r[1])
 ### YOUR CODE HERE ###
 
 plt.figure()
-plt.plot(track_x,track_y,'r')
-### YOUR CODE HERE ###
+
+plt.plot(track_x,track_y,'r', label = 'zwaar deeltje')
+plt.plot(track_x2, track_y2, c = 'blue', label = 'lichtdeeltje')
+plt.legend()
+plt.xlabel('x')
+plt.ylabel('y')
 plt.show()
 ```
 
@@ -728,7 +772,10 @@ ani.save("deeltjes.gif", writer="pillow", fps=20)
 ```
 
 ```{solution} ex-brownian-3
-### YOUR CODE HERE ###
+-Oke
+-Oke
+-Overeenkomsten: de deeltjes botsen beide niet tegen de wand. Verschillen: de afgelegde wegen zijn anders. Daarnaast is de afgelegde weg van het lichtdeeltje langer dan die van het zware deeltje.
+-De paden zijn willekeurig en verschillen bij elke run, maar het algemene gedrag blijft gelijk
 ```
 
 

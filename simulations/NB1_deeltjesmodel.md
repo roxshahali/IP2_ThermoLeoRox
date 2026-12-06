@@ -495,6 +495,15 @@ def init():
 # Update function for each frame
 def update(frame):
     particle.update_position()
+
+    box_min = -10
+    box_max = 10
+    
+    if particle.r[0] > box_max:
+        particle.r[0] = box_min
+    elif particle.r[0] < box_min:
+        particle.r[0] = box_max
+        
     dot.set_data([particle.r[0]], [particle.r[1]])
     return dot,
 
@@ -520,8 +529,17 @@ Controleer je eigen antwoord door de functie hierboven even te vervangen door de
 # doorlopende doos
 def update(frame):
     particle.update_position()
+    #randvoorwaarden doos
+    box_min = -10
+    box_max = 10
+    
+    if particle.r[0] > box_max:
+        particle.r[0] = box_min
+    elif particle.r[0] < box_min:
+        particle.r[0] = box_max
+        
     dot.set_data([particle.r[0]], [particle.r[1]])
-### YOUR CODE HERE ###
+
     return dot,         
 ```
 
@@ -617,7 +635,19 @@ class ParticleClass:
 
 
 ```python
+# Maken van de class met versnelling
+class ParticleClass:
+    def __init__(self, m, v, r, R):
+        self.m = m                         # mass of the particle
+        self.v = np.array(v, dtype=float)  # velocity vector
+        self.r = np.array(r, dtype=float)  # position vector
+        self.R = R                         # radius of the particle
 
+    def update_position(self):
+        self.r += self.v * dt
+    
+    def update_velocity(self, a):
+        self.v += a*dt
 # Simulation parameters
 dt = 0.1         # time step
 num_steps = 500  # number of time steps
