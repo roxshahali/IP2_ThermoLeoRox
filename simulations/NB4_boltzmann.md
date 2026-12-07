@@ -431,9 +431,9 @@ Controleer of de temperatuur van de verdeling klopt met je verwachting en overee
 print(f"kT/m = {a_fit:.3f} (verwacht {V_0**2/2:.3f})")
 ```
 
-Alle deeltjes beginnen met snelheid V_0 = 1 en er gaat bij botsingen geen energie verloren. In 2D geldt daarom kT = 0.5*m, dus kT/m = 0,5. De fit geeft ongeveer 0,51, dus de temperatuur klopt met de verwachting. Het kleine verschil komt vooral door het beperkte aantal deeltjes en metingen
+Alle deeltjes beginnen met snelheid V_0 = 1 en er gaat bij botsingen geen energie verloren. In 2D geldt daarom kT = 0.5 x m x V_0^2, dus kT/m = 0,5. De fit geeft ongeveer 0,51, dus de temperatuur klopt met de verwachting. Het kleine verschil komt vooral door het beperkte aantal deeltjes en metingen
 
-````python tags=["NB4_excellent"]
+<!-- #region tags=["NB4_excellent"] -->
 ```{exercise} 🌶 Uitbreiding
 :label: ex-boltzmann-5
 We kunnen deze opdracht makkelijk uitbreiden door de deeltjes van verschillende massa's in de simulatie te stoppen:
@@ -443,4 +443,8 @@ We kunnen deze opdracht makkelijk uitbreiden door de deeltjes van verschillende 
 - Vind de juiste grootheid, zodat de twee histogrammen voor de verschillende massa's er hetzelfde uitzien en over elkaar vallen.
 - Bedenk zelf een interessante uitbreiding.
 ```
-````
+<!-- #endregion -->
+
+```python
+
+```
