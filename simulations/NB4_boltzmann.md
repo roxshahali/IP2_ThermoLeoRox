@@ -165,7 +165,10 @@ Maak een alternatieve vorm van de functie `create_particles` die alle deeltjes e
 def create_uniform_particles(particles):
     """ Leegmaken en opnieuw aanmaken van deeltjes met uniforme snelheid in lijst """
     particles.clear()
-    ### YOUR CODE HERE ###
+
+    for i in range (N):
+        pos = np.random.uniform(-BOX_SIZE_0/2 + RADIUS, BOX_SIZE_0/2 - RADIUS, 2 )
+        particles.append(ParticleClass(m=1.0, v=[0, V_0], r=pos, R=RADIUS))
 ```
 
 
@@ -177,10 +180,36 @@ Creëer `N` deeltjes met deze functie en plot hiervan de kinetische energie in d
 ```python tags=["NB4_numsteps"]
 # Jouw antwoord
 
-#def calculate_num_steps():
-#    return ...
+def calculate_num_steps():
+    return int((2*BOX_SIZE_0)/(V_0*DT))
 
-### YOUR CODE HERE ###
+num_steps = calculate_num_steps()
+
+Ex = np.zeros(num_steps)
+Ey = np.zeros(num_steps)
+
+particles = []
+create_uniform_particles(particles)
+
+for i in range(num_steps):
+    
+    take_time_step(particles)
+    Ex[i]=sum(0.5*p.m*p.v[0]**2
+        for p in particles)
+    Ey[i]=sum(0.5*p.m*p.v[1]**2
+        for p in particles)
+
+plt.figure()
+
+plt.plot(Ex, label="E_x")
+plt.plot(Ey, label="E_y")
+
+plt.xlabel("Time step")
+plt.ylabel("Energy")
+
+plt.legend()
+
+plt.show()
 ```
 
 <!-- #region tags=[] -->
@@ -369,8 +398,25 @@ for i in range(5000):
 
 norm_counts = tot_counts / 20
 
-def maxwell2d(v,a):
-### YOUR CODE HERE ###
+
+
+def maxwell2d(v, a):
+    return v / a * np.exp(-v**2 / (2 * a))
+
+bin_centers = (bins[:-1] + bins[1:]) / 2
+
+var, cov = curve_fit( maxwell2d,bin_centers,norm_counts, p0=[0.5])
+
+v_fit = np.linspace(0, 3*V_0, 500)
+a_fit = var[0]
+a_err = np.sqrt(cov[0, 0])
+
+# Plot histogram en fit
+v_plot = np.linspace(0, 3*V_0, 200)
+plt.stairs(norm_counts, bins, fill=True, label='simulatie')
+plt.plot(v_plot, maxwell2d(v_plot, a_fit), 'r', label='fit')
+plt.legend()
+plt.show()
 ```
 
 ```{exercise}
@@ -379,6 +425,15 @@ Controleer of de temperatuur van de verdeling klopt met je verwachting en overee
 ```
 
 
+
+
+```python
+print(f"kT/m = {a_fit:.3f} (verwacht {V_0**2/2:.3f})")
+```
+
+Alle deeltjes beginnen met snelheid V_0 = 1 en er gaat bij botsingen geen energie verloren. In 2D geldt daarom kT = 0.5*m, dus kT/m = 0,5. De fit geeft ongeveer 0,51, dus de temperatuur klopt met de verwachting. Het kleine verschil komt vooral door het beperkte aantal deeltjes en metingen
+
+````python tags=["NB4_excellent"]
 ```{exercise} 🌶 Uitbreiding
 :label: ex-boltzmann-5
 We kunnen deze opdracht makkelijk uitbreiden door de deeltjes van verschillende massa's in de simulatie te stoppen:
@@ -388,7 +443,4 @@ We kunnen deze opdracht makkelijk uitbreiden door de deeltjes van verschillende 
 - Vind de juiste grootheid, zodat de twee histogrammen voor de verschillende massa's er hetzelfde uitzien en over elkaar vallen.
 - Bedenk zelf een interessante uitbreiding.
 ```
-
-```python tags=["NB4_excellent"]
-
-```
+````
