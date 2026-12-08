@@ -166,6 +166,11 @@ def create_uniform_particles(particles):
     """ Leegmaken en opnieuw aanmaken van deeltjes met uniforme snelheid in lijst """
     particles.clear()
     ### YOUR CODE HERE ###
+    for i in range(N):
+        vx = 0
+        vy = np.random.choice([-V_0, V_0])
+        pos = np.random.uniform(-BOX_SIZE_0/2 + RADIUS, BOX_SIZE_0/2 - RADIUS, 2)
+        particles.append(ParticleClass(m=1.0, v=[vx,vy], r = pos, R = RADIUS))
 ```
 
 
@@ -177,10 +182,36 @@ Creëer `N` deeltjes met deze functie en plot hiervan de kinetische energie in d
 ```python tags=["NB4_numsteps"]
 # Jouw antwoord
 
-#def calculate_num_steps():
-#    return ...
+def calculate_num_steps():
+    return 2 * BOX_SIZE_0/(V_0 * DT)
 
-### YOUR CODE HERE ###
+num_steps = int(np.ceil(calculate_num_steps()))
+
+particles = [] 
+create_uniform_particles(particles)
+
+tijd = np.arange(num_steps + 1) * DT        #verm. met DT om de werkelijke tijd te krijgen
+E_kin_x_gem = np.zeros(num_steps+1)         #deze arrays hebben even veel elementen als die van tijd
+E_kin_y_gem = np.zeros(num_steps+1)         #we nemen het gem. aan kinetische energie omdat een deeltje niet een goede waarde geeft
+
+#beginwaarde kinetische energie op t = 0
+E_kin_x_gem[0] = np.mean([0.5 * p.m * 0**2 for p in particles])    #beginsnelheid vx = 0
+E_kin_y_gem[0] = np.mean([0.5 * p.m * V_0**2 for p in particles])  #beginsnelheid vy = V_0
+
+for i in range(1,num_steps + 1):
+    take_time_step(particles)
+    E_kin_x_gem[i] = np.mean([0.5 * p.m * p.v[0]**2 for p in particles])
+    E_kin_y_gem[i] = np.mean([0.5 * p.m * p.v[1]**2 for p in particles])
+
+
+plt.figure()        
+plt.plot(tijd, E_kin_x_gem, c = 'green', label = '$E_{kin}$ in x-richting')
+plt.plot(tijd, E_kin_y_gem, c = 'purple', label = '$E_{kin}$ in y-richting')
+plt.xlabel('Tijd $t$')
+plt.ylabel('Gemiddelde kinetische energie $E_{kin}$')
+plt.legend()
+plt.grid()
+plt.show()
 ```
 
 <!-- #region tags=[] -->
