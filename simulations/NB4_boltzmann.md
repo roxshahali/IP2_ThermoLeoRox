@@ -380,14 +380,9 @@ Maak een fit van het histogram dat je hierboven hebt gemaakt en haal hieruit de 
 
 ```python tags=["NB4_maxwell2d"]
 # Jouw antwoord
-
 particles = []
 num_bins = 20
 tot_counts = np.zeros(num_bins, dtype=float)
-
-plt.figure()
-plt.xlabel('Speed')
-plt.ylabel('Count')
 
 create_uniform_particles(particles)
 
@@ -399,14 +394,45 @@ for i in range(5000):
         tot_counts += partial_counts
 
 norm_counts = tot_counts / 20
+bin_mid = 0.5 * (bins[:-1] + bins[1:])        #midden van bins         
 
 def maxwell2d(v,a):
-### YOUR CODE HERE ###
+    return 2 * a * v * np.exp(-a * v**2)
+
+#p0 van a vinden:
+m = 1.0
+p0 = [m / (V_0**2)]        #<v^2> = 2kT/m =1/a
+
+popt, pcov = curve_fit(maxwell2d, bin_mid, norm_counts, p0=p0)
+a_fit = popt[0]
+a_err = np.sqrt(np.diag(pcov))[0]
+
+kT_fit = m / (2 * a_fit)
+kT_err = (m / (2 * a_fit**2)) * a_err
+
+x_test = np.linspace(0,3 * V_0 ,1000)
+y_test = maxwell2d(x_test, a_fit)
+plt.figure()
+plt.xlabel('Speed')
+plt.ylabel('Count')
+plt.stairs(norm_counts, bins, fill=True, label="Simulatie")
+plt.plot(x_test, y_test,"r-", label= "Fitlijn: kT = %.3f" %(kT_fit))
+plt.legend()
+plt.show()
+
+#kB = 1, want simulatie waarden
+print("De gevonden waarde voor de temperatuur (T) is %.3f +/- %.3f" %(kT_fit, kT_err))
+
+#verwachte waarde kT:
+kT_verwacht= 0.5 * m * (V_0**2)
+print(kT_verwacht)
 ```
 
 ```{exercise}
 :label: ex-boltzmann-4
 Controleer of de temperatuur van de verdeling klopt met je verwachting en overeenkomt met de constanten die je bovenaan hebt gekozen. Daarna kun je de opdracht pushen naar GitHub en een merge doen. Ga je voor excellent? Doe dan eerst onderstaande opdracht.
+
+De verwachte waarde van kT (0.5) ligt erg dichtbij de gevonden waarde van 0.526. Dus de temperatuur van de verdeling komt overeen met de verwachting en met de constanten die aan het begin zijn gekozen.
 ```
 
 
@@ -418,8 +444,4 @@ We kunnen deze opdracht makkelijk uitbreiden door de deeltjes van verschillende 
 - Splits het snelheidshistogram in twee kleuren: voor elke massa een aparte kleur.
 - Vind de juiste grootheid, zodat de twee histogrammen voor de verschillende massa's er hetzelfde uitzien en over elkaar vallen.
 - Bedenk zelf een interessante uitbreiding.
-```
-
-```python tags=["NB4_excellent"]
-
 ```
