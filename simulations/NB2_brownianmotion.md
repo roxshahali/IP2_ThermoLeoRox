@@ -627,14 +627,15 @@ def particle_collision(p1: ParticleClass, p2: ParticleClass):
     p2.v += 2 * m1 / (m1 + m2) * dot_product / distance_squared * delta_r
 
 def handle_collisions(particles):
-    ### YOUR CODE HERE ###
+    counter = 0
     """ alle onderlinge botsingen afhandelen voor deeltjes in lijst """
     num_particles = len(particles)
     for i in range(num_particles):
         for j in range(i+1, num_particles):
             if collide_detection(particles[i], particles[j]):
                 particle_collision(particles[i], particles[j])
-                ### YOUR CODE HERE ###
+                counter += 1
+    return counter
 
 ```
 
@@ -646,8 +647,9 @@ track_x = []
 track_y = []
 
 #tracken lichtdeeltje
-track_x2 = []
+track_x2 = [] 
 track_y2 = []
+botsingen = []
 
 for i in range(400):
     ### YOUR CODE HERE ###
@@ -655,11 +657,9 @@ for i in range(400):
     for p in particles:        
         p.update_position()    # Update positie        
         p.boxcollision()         # Wandbotsing werkt per deeltje
+        bots = handle_collisions(particles)
+        botsingen.append(bots)
         
-    handle_collisions(particles)
-
-    ### YOUR CODE HERE ###
-    
     track_x.append(particles[N-1].r[0])
     track_y.append(particles[N-1].r[1])
 
@@ -687,7 +687,7 @@ from matplotlib.animation import FFMpegWriter
 # ---- tracking arrays ----
 track_x, track_y = [], []          # zwaar deeltje (bijv. particles[N-1])
 track_x2, track_y2 = [], []        # tweede deeltje (bijv. particles[0])
-botsingen = []
+botsingen_per_tijd = []
 
 # ---- figure setup ----
 fig, ax = plt.subplots()
@@ -717,15 +717,12 @@ def init():
     return dots, heavy_dot, light_dot, heavy_path, light_path
 
 def update(frame):
-    counter = 0
 
     for p in particles:
         p.update_position()
         p.boxcollision()
 
     handle_collisions(particles)
-
-    botsingen.append(counter)
 
     # ---- track punten ----
     track_x.append(particles[N-1].r[0])
@@ -775,7 +772,7 @@ ani.save("deeltjes.gif", writer="pillow", fps=20)
 -Oke
 -Oke
 -Overeenkomsten: de deeltjes botsen beide niet tegen de wand. Verschillen: de afgelegde wegen zijn anders. Daarnaast is de afgelegde weg van het lichtdeeltje langer dan die van het zware deeltje.
--De paden zijn willekeurig en verschillen bij elke run, maar het algemene gedrag blijft gelijk
+-De paden zijn willekeurig en verschillen bij elke run, maar het algemene gedrag blijft gelijk.
 ```
 
 
@@ -789,7 +786,14 @@ Plot hieronder het aantal botsingen als functie van de tijd.
 ```
 
 ```python
-### YOUR CODE HERE ###
+plt.figure()
+plt.plot(botsingen, color='blue', lw=1.2)
+plt.title('Aantal botsingen per tijd')
+plt.xlabel('Tijdstap (s)')
+plt.ylabel('Aantal botsingen')
+plt.grid(True, linestyle='--')
+
+plt.show()
 ```
 
 ```{warning} 🌶 Let op!
