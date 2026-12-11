@@ -166,6 +166,11 @@ def create_uniform_particles(particles):
     """ Leegmaken en opnieuw aanmaken van deeltjes met uniforme snelheid in lijst """
     particles.clear()
     ### YOUR CODE HERE ###
+    for i in range(N):
+        vx = 0
+        vy = np.random.choice([-V_0, V_0])
+        pos = np.random.uniform(-BOX_SIZE_0/2 + RADIUS, BOX_SIZE_0/2 - RADIUS, 2)
+        particles.append(ParticleClass(m=1.0, v=[vx,vy], r = pos, R = RADIUS))
 ```
 
 
@@ -177,10 +182,36 @@ Creëer `N` deeltjes met deze functie en plot hiervan de kinetische energie in d
 ```python tags=["NB4_numsteps"]
 # Jouw antwoord
 
-#def calculate_num_steps():
-#    return ...
+def calculate_num_steps():
+    return 2 * BOX_SIZE_0/(V_0 * DT)
 
-### YOUR CODE HERE ###
+num_steps = int(np.ceil(calculate_num_steps()))
+
+particles = [] 
+create_uniform_particles(particles)
+
+tijd = np.arange(num_steps + 1) * DT        #verm. met DT om de werkelijke tijd te krijgen
+E_kin_x_gem = np.zeros(num_steps+1)         #deze arrays hebben even veel elementen als die van tijd
+E_kin_y_gem = np.zeros(num_steps+1)         #we nemen het gem. aan kinetische energie omdat een deeltje niet een goede waarde geeft
+
+#beginwaarde kinetische energie op t = 0
+E_kin_x_gem[0] = np.mean([0.5 * p.m * 0**2 for p in particles])    #beginsnelheid vx = 0
+E_kin_y_gem[0] = np.mean([0.5 * p.m * V_0**2 for p in particles])  #beginsnelheid vy = V_0
+
+for i in range(1,num_steps + 1):
+    take_time_step(particles)
+    E_kin_x_gem[i] = np.mean([0.5 * p.m * p.v[0]**2 for p in particles])
+    E_kin_y_gem[i] = np.mean([0.5 * p.m * p.v[1]**2 for p in particles])
+
+
+plt.figure()        
+plt.plot(tijd, E_kin_x_gem, c = 'green', label = '$E_{kin}$ in x-richting')
+plt.plot(tijd, E_kin_y_gem, c = 'purple', label = '$E_{kin}$ in y-richting')
+plt.xlabel('Tijd $t$')
+plt.ylabel('Gemiddelde kinetische energie $E_{kin}$')
+plt.legend()
+plt.grid()
+plt.show()
 ```
 
 <!-- #region tags=[] -->
@@ -349,14 +380,9 @@ Maak een fit van het histogram dat je hierboven hebt gemaakt en haal hieruit de 
 
 ```python tags=["NB4_maxwell2d"]
 # Jouw antwoord
-
 particles = []
 num_bins = 20
 tot_counts = np.zeros(num_bins, dtype=float)
-
-plt.figure()
-plt.xlabel('Speed')
-plt.ylabel('Count')
 
 create_uniform_particles(particles)
 
@@ -368,14 +394,45 @@ for i in range(5000):
         tot_counts += partial_counts
 
 norm_counts = tot_counts / 20
+bin_mid = 0.5 * (bins[:-1] + bins[1:])        #midden van bins         
 
 def maxwell2d(v,a):
-### YOUR CODE HERE ###
+    return 2 * a * v * np.exp(-a * v**2)
+
+#p0 van a vinden:
+m = 1.0
+p0 = [m / (V_0**2)]        #<v^2> = 2kT/m =1/a
+
+popt, pcov = curve_fit(maxwell2d, bin_mid, norm_counts, p0=p0)
+a_fit = popt[0]
+a_err = np.sqrt(np.diag(pcov))[0]
+
+kT_fit = m / (2 * a_fit)
+kT_err = (m / (2 * a_fit**2)) * a_err
+
+x_test = np.linspace(0,3 * V_0 ,1000)
+y_test = maxwell2d(x_test, a_fit)
+plt.figure()
+plt.xlabel('Speed')
+plt.ylabel('Count')
+plt.stairs(norm_counts, bins, fill=True, label="Simulatie")
+plt.plot(x_test, y_test,"r-", label= "Fitlijn: kT = %.3f" %(kT_fit))
+plt.legend()
+plt.show()
+
+#kB = 1, want simulatie waarden
+print("De gevonden waarde voor de temperatuur (T) is %.3f +/- %.3f" %(kT_fit, kT_err))
+
+#verwachte waarde kT:
+kT_verwacht= 0.5 * m * (V_0**2)
+print(kT_verwacht)
 ```
 
 ```{exercise}
 :label: ex-boltzmann-4
 Controleer of de temperatuur van de verdeling klopt met je verwachting en overeenkomt met de constanten die je bovenaan hebt gekozen. Daarna kun je de opdracht pushen naar GitHub en een merge doen. Ga je voor excellent? Doe dan eerst onderstaande opdracht.
+
+De verwachte waarde van kT (0.5) ligt erg dichtbij de gevonden waarde van 0.526. Dus de temperatuur van de verdeling komt overeen met de verwachting en met de constanten die aan het begin zijn gekozen.
 ```
 
 
@@ -387,8 +444,4 @@ We kunnen deze opdracht makkelijk uitbreiden door de deeltjes van verschillende 
 - Splits het snelheidshistogram in twee kleuren: voor elke massa een aparte kleur.
 - Vind de juiste grootheid, zodat de twee histogrammen voor de verschillende massa's er hetzelfde uitzien en over elkaar vallen.
 - Bedenk zelf een interessante uitbreiding.
-```
-
-```python tags=["NB4_excellent"]
-
 ```

@@ -71,7 +71,6 @@ plt.plot(t,x_2,'b.', markersize=1, label='fietser 2')
 
 plt.show()
 
-
 ```
 
 Wat op zou kunnen vallen is dat de snelheid in een cel constant gehouden wordt ($x_i = v_i\cdot\Delta t$), terwijl de snelheid tijdens het tijdsinterval $\Delta t$ toeneemt. De oplossing is dus een benadering van de exacte oplossing, maar door deze methode (Euler explicit forward), moeten we wel voorzichtig zijn met de grootte van het tijdsinterval.
@@ -157,6 +156,55 @@ plt.show()
 
 plt.show()
 
+
+```
+
+```python
+# Als we dt groter maken, rijden onze fietsers elke 2 seconde lang met dezelfde constante snelheid. Dat is natuurkundig gezien niet logisch;
+# het kan niet dat de fietsers 2 sec lang elk een andere, maar wel dezelfde snelheid hebben en dat die snelheid na 2 sec opeens groter wordt
+# en het niet geleidelijk op gaat. Hierdoor wordt de afgelegde weg kleiner, omdat de fietsers elke 2 sec een lagere snelheid hebben dan normaal.
+# Door dt groter te maken zijn de staooen die de computer neemt te groot, waardoor (zoals al gezegd) de snelheid langer constant blijft, hierdoor 
+# onderschat de computer de werkelijke waarde van de afstand.
+
+```
+
+```python
+#zelfde simulatie, maar dan met grotere stapgrootte
+import numpy as np
+import matplotlib.pyplot as plt
+
+# Beginwaarden
+dt = 2                     #s
+t_e = 10                   #s
+N = int(t_e/dt)+1
+t = np.arange(0,t_e+dt,dt) #s
+
+# fietser 1
+x_1 = np.zeros(N)          #m     maakt array van lengte N met alleen maar waarde 0.
+v_1 = 5                    #m/s
+
+# fietser 2
+x_2 = np.zeros(N)          #m     
+v_2 = np.zeros(N)          #m/s     
+a_2 = .5                   #m/s^2     
+
+# Uitvoeren van de simulatie
+for i in range(0,N-1):
+    x_1[i+1] = x_1[i] + v_1*dt
+    
+    x_2[i+1] = x_2[i] + v_2[i]*dt
+    v_2[i+1] = v_2[i] + a_2*dt
+
+# Plotten van de gegevens.    
+plt.figure()
+
+plt.xlabel('$t$(s)')
+plt.ylabel('$x$(m)')
+
+plt.plot(t,x_1,'r.', markersize=1, label='fietser 1')
+plt.plot(t,x_2,'b.', markersize=1, label='fietser 2')
+
+plt.show()
 
 ```
 
@@ -263,6 +311,7 @@ print("Hoe een eigenschap (in dit geval: 'r') van het element van het array erui
 Gegeven bovenstaande particles die je hebt aangemaakt, hoe zien de posities er dan uit van die deeltjes?
 Voorspel en controleer vervolgens met onderstaande code.
 ```
+Uit bovenstaande code van de deeltjes zien we dat de positie van de deeltjes achtereenvolgens(0,0),(1,0),(2,0),(3,0) is. Ik verwacht dus op deze coördinaten punten; dit geeft een rechte lijn ter hoogte van y = 0.
 
 
 Alle deeltjes zullen op x = 0 beginnen. 
@@ -367,8 +416,24 @@ lengte = eind - start
 print("Dit kostte ", lengte, "seconde!")
 ```
 
-Idealiter draaien we de bovenstaande code een aantal keer zodat we een goede schatting hebben van de rekentijd.
+```python
+import time 
+import numpy as np
 
+start = time.time()
+N = int(1e5)
+
+array = np.random.uniform(0,1,N)
+
+eind = time.time()
+
+lengte2 = eind - start
+verschil = lengte/lengte2
+
+print("Deze code duurt", lengte2,"seconde om te runnen")
+```
+
+Idealiter draaien we de bovenstaande code een aantal keer zodat we een goede schatting hebben van de rekentijd.
 
 ```{exercise} Timen
 :label: ex-intro-3
@@ -546,6 +611,15 @@ def init():
 # Update function for each frame
 def update(frame):
     particle.update_position()
+
+    box_min = -10
+    box_max = 10
+    
+    if particle.r[0] > box_max:
+        particle.r[0] = box_min
+    elif particle.r[0] < box_min:
+        particle.r[0] = box_max
+        
     dot.set_data([particle.r[0]], [particle.r[1]])
     return dot,
 
@@ -571,6 +645,15 @@ Controleer je eigen antwoord door de functie hierboven even te vervangen door de
 # doorlopende doos
 def update(frame):
     particle.update_position()
+    #randvoorwaarden doos
+    box_min = -10
+    box_max = 10
+    
+    if particle.r[0] > box_max:
+        particle.r[0] = box_min
+    elif particle.r[0] < box_min:
+        particle.r[0] = box_max
+        
     dot.set_data([particle.r[0]], [particle.r[1]])
 ### YOUR CODE HERE ###
 

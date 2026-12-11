@@ -222,8 +222,15 @@ Schrijf een functie die de temperatuur van het gas in onze simulatie bepaalt:
 
 ```python tags=["NB3_tempfun"]
 def temperature(particles) -> float:
-    temp = 0.0 
-    ### YOUR CODE HERE ###
+    temp = 0.0
+    kB = 1.380649e-23
+    f = 2
+    N = len(particles)
+    v_kwadr_totaal = sum(np.dot(p.v, p.v) for p in particles)
+    v_kwadr_gem = v_kwadr_totaal/N
+    m = 1.0
+    #T = mv^2/fk
+    temp = m*v_kwadr_gem/(f*kB)
     return temp
 ```
 
@@ -237,22 +244,27 @@ Gebruik deze functie om een simulatie te maken waarin je de temperatuur als func
 
 ```python tags=["NB3_check_const_temp"]
 # ruimte voor uitwerking
-
 particles = []
+
 temperatures = np.zeros(100, dtype=float)
 times = np.linspace(1, 100, 100)
-
+                   
 create_particles(particles)
+
 for i in range(100):
     take_time_step(particles)
     # vastleggen van temperatuur per tijdstap
-    ### YOUR CODE HERE ###
+    temperatures[i] = temperature(particles)
 
+times *= DT
+temperatures += 273.15
 plt.figure()
 plt.xlabel('Time')
-plt.ylabel('Temperature')
+plt.ylabel('Temperature (K)')
+plt.xlim(0,max(times))
+plt.ylim(3.61e22, 3.64e22)
 # plotten van tijd tegen temperatuur
-### YOUR CODE HERE ###
+plt.plot(times, temperatures, 'k.')
 plt.show()
 ```
 
@@ -337,6 +349,7 @@ Maak nu een simulatie waarin je de druk als functie van de tijd toont gedurende 
 
 Je zal zien dat deze grafiek niet een mooie vlakke vorm zal hebben.
 Wat zou je als verklaring hiervoor geven?
+Er zijn weinig deeltjes, N = 40, dus er zijn niet megaa veel botsingen met de wand dus de druk van de deeltjes heft elkaar niet op.
 ```
 
 
@@ -347,14 +360,19 @@ particles = []
 pressures = np.zeros(100, dtype=float)
 times = np.linspace(1, 100, 100)
 
-### YOUR CODE HERE ###
+create_particles(particles)
+    
+for i in range(100):
+    take_time_step(particles)
+    pressures[i] = pressure
 
 plt.figure()
+plt.plot(times, pressures, '-r', label = 'Druk')
 plt.xlabel('Time [step]')
 plt.ylabel('Pressure [a.u.]')
-
-plt.plot(times, pressures, '-r')
-
+plt.xlim(0,100)
+plt.grid()
+plt.legend()
 plt.show()
 
 ```
@@ -376,7 +394,126 @@ Zet je initiële waarden weer terug.
 <!-- #endregion -->
 
 ```python tags=[]
-### YOUR CODE HERE ###
+BOX_SIZE_0 = 10             # Hoogte en lengte startvolume
+N = 40                        # Aantal deeltjes
+V_0 = 1                        # Startsnelheid van deeltjes
+RADIUS = 0.3                   # Straal van moleculen
+DT = 0.1 * RADIUS / V_0        # Tijdstap om geen botsing te missen
+
+class ParticleClass:
+    def __init__(self, m, v, r, R):
+        """ maakt een deeltje (constructor) """
+        self.m = m                         
+        self.v = np.array(v, dtype=float)  
+        self.r = np.array(r, dtype=float)  
+        self.R = R
+
+    def update_position(self):
+        """ verandert positie voor één tijdstap """
+        self.r += self.v * DT 
+            
+    @property
+    def momentum(self):
+        return self.m * self.v
+    
+    @property
+    def kin_energy(self):
+        return 1/2 * self.m * np.dot(self.v, self.v)
+    
+def collide_detection(p1: ParticleClass, p2: ParticleClass) -> bool:
+    """ Geeft TRUE als de deeltjes overlappen """
+    dx = p1.r[0] - p2.r[0]
+    dy = p1.r[1] - p2.r[1]
+    rr = p1.R + p2.R
+    return  dx**2+dy**2 < rr**2 
+
+def particle_collision(p1: ParticleClass, p2: ParticleClass):
+    """ past snelheden aan uitgaande van overlap """
+    m1, m2 = p1.m, p2.m
+    delta_r = p1.r - p2.r
+    delta_v = p1.v - p2.v
+    dot_product = np.dot(delta_r, delta_v)
+
+    # Als deeltjes van elkaar weg bewegen dan geen botsing
+    if dot_product >= 0: # '='-teken voorkomt ook problemen als delta_r == \vec{0}
+        return
+
+    distance_squared = np.dot(delta_r, delta_r) 
+    # Botsing oplossen volgens elastische botsing in 2D
+    p1.v -= 2 * m2 / (m1 + m2) * dot_product / distance_squared * delta_r
+    p2.v += 2 * m1 / (m1 + m2) * dot_product / distance_squared * delta_r
+
+def box_collision(particle: ParticleClass):
+    ''' botsing met harde wanden '''
+    if abs(particle.r[0]) + particle.R > BOX_SIZE_0/2: 
+        particle.v[0] = -particle.v[0]                                        # Omdraaien van de snelheid
+        particle.r[0] = np.sign(particle.r[0]) * (BOX_SIZE_0/2 - particle.R)  # Zet terug net binnen box                 
+    if abs(particle.r[1]) + particle.R > BOX_SIZE_0/2: 
+        particle.v[1] = -particle.v[1]     
+        particle.r[1] = np.sign(particle.r[1]) * (BOX_SIZE_0/2 - particle.R) 
+
+particles = []
+create_particles(particles)
+
+plt.figure()
+plt.xlabel('x')
+plt.ylabel('y')
+plt.gca().set_aspect('equal')
+plt.xlim(-BOX_SIZE_0/2, BOX_SIZE_0/2)
+plt.ylim(-BOX_SIZE_0/2, BOX_SIZE_0/2)
+for p in particles:
+    plt.plot(p.r[0], p.r[1], 'k.', ms=25)
+    plt.arrow(p.r[0], p.r[1], p.v[0], p.v[1], 
+              head_width=0.05, head_length=0.1, color='red')
+plt.plot(particles[0].r[0],particles[0].r[1], 'r.', ms=25)
+plt.show()
+```
+
+```python
+impulse_outward = 0.0
+pressure = 0.0
+
+def top_down_collision(particle: ParticleClass):
+    global impulse_outward
+    if abs(particle.r[1]) + particle.R > BOX_SIZE_0 / 2:                       # bepaal of deeltje buiten de doos is
+        particle.r[1] = np.sign(particle.r[1]) * (BOX_SIZE_0/2 - particle.R)   # zet deeltje terug in de doos
+        impulse_outward += abs(particle.momentum[1]) * 2                       # impuls = 2x momentum
+        particle.v[1] *= -1                                                    # spiegel de snelheid
+    
+def left_right_collision(particle: ParticleClass):
+    global impulse_outward
+    if abs(particle.r[0]) + particle.R > BOX_SIZE_0 / 2:
+        particle.r[0] = np.sign(particle.r[0]) * (BOX_SIZE_0/2 - particle.R)
+        impulse_outward += abs(particle.momentum[0]) * 2
+        particle.v[0] *= -1
+    
+def handle_walls(particles):
+    """ botsing met wanden controleren voor alle deeltjes in lijst en bepaling druk """
+    global pressure, impulse_outward       # om pressure buiten de functie te kunnen gebruiken
+    impulse_outward = 0.0
+    for p in particles:
+        left_right_collision(p)
+        top_down_collision(p)
+    pressure = (impulse_outward) / (4 * BOX_SIZE_0 * DT)  # omtrek volume is oppervlak (2D sim)
+
+particles = []
+pressures = np.zeros(100, dtype=float)
+times = np.linspace(1, 100, 100)
+
+create_particles(particles)
+    
+for i in range(100):
+    take_time_step(particles)
+    pressures[i] = pressure
+
+plt.figure()
+plt.plot(times, pressures, '-r', label = 'Druk')
+plt.xlabel('Time [step]')
+plt.ylabel('Pressure [a.u.]')
+plt.xlim(0,100)
+plt.grid()
+plt.legend()
+plt.show()
 
 ```
 
@@ -425,7 +562,17 @@ times = np.linspace(1, N_steps, N_steps)
 
 create_particles(particles)
 
-### YOUR CODE HERE ###
+for i in range(N_steps):
+    take_time_step(particles)
+    pressures[i] = pressure
+
+plt.figure()
+plt.plot(times, pressures, c = 'purple', label = 'druk')
+plt.xlabel('Tijdstap [stap]')
+plt.ylabel('Druk [a.u.]')
+plt.xlim(0,501)
+plt.legend()
+plt.show()
 
 ```
 
@@ -437,7 +584,7 @@ We kunnen de gevonden druk nu wel uitdrukken in SI-eenheden met behulp van de vo
 ```
 
 ```{solution} ex-druktemp-7
-### YOUR CODE HERE ###
+Onze simulatie is een 2D-model, terwijl onze fietsband 3D is. N = 40, dus maar 40 deeltjes, in het echt is dit niet zo. In een fietsband staan de deeltjes daarnaast dichtbij elkaar, wat zorgt voor een onderlinge aantrekkingskracht. Deze wordt in de simulatie niet meegenomen.
 ```
 
 
@@ -449,8 +596,7 @@ Leg op basis van de vormen die je ziet en de bijbehorende wiskunde uit dat dit e
 ```
 
 ```{solution} ex-druktemp-8
-### YOUR CODE HERE ###
-```
+Voortschrijdend betekent geleidend verder ontwikkelend. Voortschrijdend inzicht is dus eerdere inzicht bijstellen met nieuwe kennis. Dat is ook wat er bij de formule gebeurd. 90% van de oude inzicht en dan 10% van nieuwe kennis die je erbij doet en zo kom je weer op een nieuw inzicht. Exponentieel is het omdat recente metingen zwaarder wegen dan oudere metingen.
 
 
 Om te voorspellen welke waarde de druk hier dan wel krijgt, moeten we de formule verder ontwikkelen. We hebben al gezien dat de druk ten gevolge van de stoot op de wand werd gegeven door:
@@ -480,6 +626,42 @@ Controleer of je uitkomst overeenkomt met de theorie en verifieer hiermee de cod
 
 ```python
 ### YOUR CODE HERE ###
+#HIERVOOR VERANDEREN WE DE ONDERSTAANDE WAARDES:
+#BOX_SIZE_0 = 10                # Hoogte en lengte startvolume
+#N = 40                         # Aantal deeltjes
+#V_0 = 1                        # Startsnelheid van deeltjes
+#RADIUS = 0.3                   # Straal van moleculen
+#DT = 0.1 * RADIUS / V_0        # Tijdstap om geen botsing te missen
+
+#als het aandal deeltjes stijgt moet druk stijgen--> ja
+#N = 100
+
+#als het opp stijgt moet de druk dalen(hiervoor maken we boxsize groter)--> ja
+#BOX_SIZE_0 = 50
+
+#als de snelheid stijgt moet de druk stijgen--> ja
+#V_0 = 100
+
+particles = []
+N_steps = 500 
+pressures = np.zeros(N_steps, dtype=float)
+
+times = np.linspace(1, N_steps, N_steps)
+
+create_particles(particles)
+
+for i in range(N_steps):
+    take_time_step(particles)
+    pressures[i] = pressure
+
+plt.figure()
+plt.plot(times, pressures, c = 'purple', label = 'druk')
+plt.xlabel('Tijdstap [stap]')
+plt.ylabel('Druk [a.u.]')
+plt.xlim(0,501)
+plt.legend()
+plt.show()
+
 ```
 
 In [de formule voor de tweedimensionale druk](2d_pressure) kan je de structuur van de ideale gaswet herkennen. 
@@ -492,8 +674,9 @@ Herleid dezelfde formule af voor het driedimensionale geval. Laat zien welke rel
 
 
 ```{solution} ex-druktemp9b
-Geef hier de relatie tussen de constanten...
-### YOUR CODE HERE ###
+3D-variant: P = (mN/3V) * v^2
+kB * T = 1/3 mv^2 = 3/2 * kB * T = 1/2 m * v^2. Tempertuur is dus kinetische energie.
+
 ```
 
 
