@@ -1,0 +1,6 @@
+#deeltjes model
+
+#tekenning?
+#werkformules
+x = x + v * dt
+a = a + v + dt
